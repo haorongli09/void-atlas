@@ -118,6 +118,10 @@ document.querySelectorAll('.chapter').forEach(button => button.addEventListener(
 $('.wordmark').addEventListener('click', e => { e.preventDefault(); setScene(0); });
 initBrand($('.wordmark'));
 addEventListener('hashchange', () => setScene(sceneFromHash(location.hash)));
+// The artwork handles dragging itself. A native fling can consume the next tool tap.
+$('#stage').addEventListener('touchmove', event => {
+  if (event.cancelable) event.preventDefault();
+}, { passive: false });
 $('#pause').addEventListener('click', () => { paused = !paused; updateMotion(); });
 $('#reset').addEventListener('click', () => { engine.reset(); toast(t('toast.reset')); });
 qualitySelect.addEventListener('change', () => {

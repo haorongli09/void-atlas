@@ -111,6 +111,7 @@ test('one reset immediately after an orbit restores the paused default view', as
     await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 280, y: 405 }] });
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await page.locator('#reset').tap();
+    await expect(page.locator('#toast')).toHaveText('View reset.');
     await touch.detach();
   } else {
     await page.mouse.move(970, 440); await page.mouse.down();
