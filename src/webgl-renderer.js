@@ -2,7 +2,7 @@ import * as THREE from 'three';
 export { loadSceneData } from './load-scene-data.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { profiles } from './quality.js';
-import { particleVertex, particleFragment, planeVertex, diskFragment, cloudVertex, cloudFragment, horizonVertex, horizonFragment, rimFragment, lensFragment } from './shaders.js';
+import { particleVertex, particleFragment, planeVertex, diskFragment, desktopDiskFragment, cloudVertex, cloudFragment, horizonVertex, horizonFragment, rimFragment, lensFragment } from './shaders.js';
 
 // Copy the artwork at its native precision when a stationary frame is first orbited.
 // Both copies run between scene draws, with Three's default framebuffer active.
@@ -185,6 +185,11 @@ export function createWebGLRenderer(canvas, quality, { volume, particles: data }
     camera.aspect = w / h;
     camera.setViewOffset(w, h, -w * (mobile ? .04 : .145), -h * (mobile ? .07 : -.01), w, h);
     camera.updateProjectionMatrix();
+    const diskShader = mobile ? diskFragment : desktopDiskFragment;
+    if (disk.material.fragmentShader !== diskShader) {
+      disk.material.fragmentShader = diskShader;
+      disk.material.needsUpdate = true;
+    }
     uniforms.uDpr.value = renderer.getPixelRatio();
     uniforms.uScale.value = Math.min(h / 900, 1.5);
     dirty = true;
