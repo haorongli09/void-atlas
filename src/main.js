@@ -35,7 +35,7 @@ function renderSceneCopy() {
 function setScene(index, announce = true) {
   scene = (index + scenes.length) % scenes.length;
   const data = scenes[scene];
-  startWeights = [...weights]; target = [0, 0, 0]; target[scene] = 1; transition = reduce.matches ? 1 : 0;
+  startWeights = [...weights]; target = [0, 0, 0]; target[scene] = 1; transition = reduce.matches || !engine ? 1 : 0;
   if (transition === 1) weights.splice(0, 3, ...target);
   renderSceneCopy();
   document.querySelectorAll('.chapter').forEach((button, i) => { button.classList.toggle('active', i === scene); button.setAttribute('aria-pressed', String(i === scene)); });
@@ -51,6 +51,8 @@ function setStatus(key) {
   $('#render-status').textContent = key ? t(key) : '';
 }
 function updateTelemetry() {
+  $('#reset').disabled = !engine;
+  $('#shot').disabled = !engine;
   if (!engine) return;
   const labelKey = engine.mode === 'webgl' ? currentQuality : 'low';
   const quality = t(`quality.${labelKey}`);
@@ -84,7 +86,7 @@ async function activateWebGL() {
     if (generation !== rendererGeneration) return;
     const previousCanvas = $('#universe'), canvas = previousCanvas.cloneNode(false);
     const nextEngine = createWebGLRenderer(canvas, currentQuality, data);
-    engine.dispose(); previousCanvas.replaceWith(canvas); engine = nextEngine;
+    engine?.dispose(); previousCanvas.replaceWith(canvas); engine = nextEngine;
     canvas.addEventListener('webglcontextlost', event => {
       event.preventDefault();
       if (canvas !== $('#universe')) return;
@@ -99,19 +101,22 @@ async function activateWebGL() {
     $('#retry').hidden = true;
     governor.reset(); updateTelemetry();
   } catch (error) {
+    if (generation !== rendererGeneration) return;
     console.warn('VOID ATLAS: using the Canvas edition.', error.message);
     activateCanvas('status.webglUnavailable');
     $('#retry').hidden = false;
   } finally {
-    $('#retry').disabled = false;
+    if (generation === rendererGeneration) $('#retry').disabled = false;
   }
 }
 initI18n(applyLanguage);
-activateCanvas('status.preparingWebGL');
 if (new URLSearchParams(location.search).get('renderer') === 'canvas') {
-  setStatus('status.canvas');
+  activateCanvas();
   $('#retry').hidden = false;
-} else activateWebGL();
+} else {
+  setStatus('status.preparingWebGL');
+  activateWebGL();
+}
 $('#retry').addEventListener('click', activateWebGL);
 
 document.querySelectorAll('.chapter').forEach(button => button.addEventListener('click', () => setScene(Number(button.dataset.scene))));
@@ -126,7 +131,7 @@ $('#pause').addEventListener('click', () => { paused = !paused; updateMotion(); 
 $('#reset').addEventListener('click', () => { engine.reset(); toast(t('toast.reset')); });
 qualitySelect.addEventListener('change', () => {
   currentQuality = qualitySelect.value === 'auto' ? initialQuality({ mobile: innerWidth <= 600, memory: navigator.deviceMemory ?? 8, cores: navigator.hardwareConcurrency ?? 4 }) : qualitySelect.value;
-  engine.setQuality(currentQuality); governor.reset(); updateTelemetry();
+  engine?.setQuality(currentQuality); governor.reset(); updateTelemetry();
 });
 $('#about-open').addEventListener('click', () => $('#about').showModal());
 $('#contact-open').addEventListener('click', () => $('#contact').showModal());
@@ -134,6 +139,7 @@ $('#lang-toggle').addEventListener('click', () => setLanguage(currentLang() === 
 $('#lightweight').addEventListener('click', () => {
   rendererGeneration++;
   activateCanvas('status.lightweight');
+  $('#retry').disabled = false;
   $('#retry').hidden = false;
   $('#about').close();
 });
@@ -161,17 +167,17 @@ addEventListener('keydown', event => {
   if (['1', '2', '3'].includes(event.key)) { event.preventDefault(); setScene(Number(event.key) - 1); }
   else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); setScene(scene + (event.key === 'ArrowRight' ? 1 : -1)); }
   else if (event.code === 'Space' && !['BUTTON', 'A'].includes(event.target.tagName)) { event.preventDefault(); paused = !paused; updateMotion(); }
-  else if (event.key.toLowerCase() === 'r') { engine.reset(); toast(t('toast.viewReset')); }
-  else if (['+', '=', '-', '_'].includes(event.key)) { event.preventDefault(); engine.zoom(['+', '='].includes(event.key) ? 1.15 : 1 / 1.15); }
+  else if (engine && event.key.toLowerCase() === 'r') { engine.reset(); toast(t('toast.viewReset')); }
+  else if (engine && ['+', '=', '-', '_'].includes(event.key)) { event.preventDefault(); engine.zoom(['+', '='].includes(event.key) ? 1.15 : 1 / 1.15); }
 });
 reduce.addEventListener('change', () => { if (reduce.matches) { paused = true; transition = 1; weights.splice(0, 3, ...target); } updateMotion(); });
-addEventListener('resize', () => engine.resize());
+addEventListener('resize', () => engine?.resize());
 document.addEventListener('visibilitychange', () => { previous = 0; governor.reset(); });
 function frame(now) {
   requestAnimationFrame(frame);
   const rawDt = previous ? (now - previous) / 1000 : 0;
   const dt = Math.min(rawDt, .1); previous = now;
-  if (document.hidden) return;
+  if (document.hidden || !engine) return;
   if (!paused) elapsed += dt;
   if (transition < 1) {
     transition = Math.min(1, transition + dt / .95);
