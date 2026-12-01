@@ -192,7 +192,10 @@ export function createWebGLRenderer(canvas, quality, { volume, particles: data }
     resize, setQuality, dispose,
     reset() {
       zoomActive = false;
+      // Let reset's update consume the remaining orbit before setting the viewport's default pose.
+      controls.enableDamping = false;
       controls.reset();
+      controls.enableDamping = true;
       camera.position.set(0, innerWidth <= 600 ? 8.2 : 5.3, innerWidth <= 600 ? 17.5 : 10.8);
       controls.target.set(0, 0, 0); controls.update(); dirty = true;
     },
