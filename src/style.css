@@ -25,7 +25,7 @@ button[hidden] { display: none; }
 #entry-still { position: absolute; top: 0; left: 64.5%; height: 100%; width: auto; transform: translateX(-64.5%); pointer-events: none; }
 @media (max-width: 600px) { #entry-still { left: 54%; transform: translateX(-54%); } }
 @media (prefers-reduced-motion: no-preference) {
-  #stage.art-ready { animation: first-artwork 180ms ease-out; }
+  #stage.art-ready, #stage.art-ready ~ #story { animation: first-artwork 180ms ease-out; }
   @keyframes first-artwork { from { opacity: 0; } to { opacity: 1; } }
 }
 .vignette { pointer-events: none; background: linear-gradient(90deg,#070b1066,transparent 50%),linear-gradient(0deg,#070b10de,transparent 24%,transparent 80%,#070b1040); z-index: 1; }
