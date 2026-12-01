@@ -25,15 +25,21 @@ test('the default entry draws directly in WebGL, including after a slow renderer
     expect(await page.evaluate(() => window.artworkContexts)).not.toContain('2d');
     await expect(page.locator('#shot')).toBeDisabled();
     await expect(page.locator('#reset')).toBeDisabled();
+    const still = page.locator('#entry-still');
+    await expect(still).toBeVisible();
+    await expect(still).toHaveAttribute('src', /galaxy-/);
     await page.keyboard.press('3');
     await page.keyboard.press('r');
     await page.keyboard.press('+');
     await page.locator('#quality').selectOption('balanced');
     await expect(page.locator('body')).toHaveAttribute('data-scene', 'nebula');
+    await expect(still).toHaveAttribute('src', /nebula-/);
+    await expect(still).toBeVisible();
   } finally {
     release();
   }
   await expect(page.locator('body')).toHaveAttribute('data-renderer', 'webgl');
+  await expect(page.locator('#entry-still')).toHaveCount(0);
   await expect(page.locator('#shot')).toBeEnabled();
   await expect(page.locator('#reset')).toBeEnabled();
   await expect(page.locator('body')).toHaveAttribute('data-quality', 'balanced');

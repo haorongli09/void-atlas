@@ -1,6 +1,7 @@
 import './style.css';
 import './brand.css';
 import { initBrand } from './brand.js';
+import { entryStill, showEntryStill, revealEntry, finishEntry } from './entry-still.js';
 import { scenes, sceneFromHash } from './scenes.js';
 import { createCanvasRenderer } from './canvas-renderer.js';
 import { initialQuality, profiles, QualityGovernor } from './quality.js';
@@ -36,6 +37,8 @@ function setScene(index, announce = true) {
   scene = (index + scenes.length) % scenes.length;
   const data = scenes[scene];
   startWeights = [...weights]; target = [0, 0, 0]; target[scene] = 1; transition = reduce.matches || !engine ? 1 : 0;
+  if (!engine) showEntryStill(data.id);
+  else if (announce && entryStill.isConnected) finishEntry();
   if (transition === 1) weights.splice(0, 3, ...target);
   renderSceneCopy();
   document.querySelectorAll('.chapter').forEach((button, i) => { button.classList.toggle('active', i === scene); button.setAttribute('aria-pressed', String(i === scene)); });
@@ -75,6 +78,7 @@ function activateCanvas(statusKey = 'status.canvas') {
   engine?.dispose(); engine = createCanvasRenderer(createFreshCanvas());
   engine.render(elapsed, weights);
   setStatus(statusKey); updateTelemetry();
+  revealEntry(true);
 }
 let rendererGeneration = 0;
 async function activateWebGL() {
@@ -100,6 +104,7 @@ async function activateWebGL() {
     setStatus('');
     $('#retry').hidden = true;
     governor.reset(); updateTelemetry();
+    revealEntry(reduce.matches);
   } catch (error) {
     if (generation !== rendererGeneration) return;
     console.warn('VOID ATLAS: using the Canvas edition.', error.message);
@@ -170,15 +175,18 @@ addEventListener('keydown', event => {
   else if (engine && event.key.toLowerCase() === 'r') { engine.reset(); toast(t('toast.viewReset')); }
   else if (engine && ['+', '=', '-', '_'].includes(event.key)) { event.preventDefault(); engine.zoom(['+', '='].includes(event.key) ? 1.15 : 1 / 1.15); }
 });
-reduce.addEventListener('change', () => { if (reduce.matches) { paused = true; transition = 1; weights.splice(0, 3, ...target); } updateMotion(); });
-addEventListener('resize', () => engine?.resize());
+reduce.addEventListener('change', () => { if (reduce.matches) { paused = true; transition = 1; weights.splice(0, 3, ...target); if (engine) finishEntry(); } updateMotion(); });
+addEventListener('resize', () => {
+  if (engine) engine.resize();
+  else showEntryStill(scenes[scene].id);
+});
 document.addEventListener('visibilitychange', () => { previous = 0; governor.reset(); });
 function frame(now) {
   requestAnimationFrame(frame);
   const rawDt = previous ? (now - previous) / 1000 : 0;
   const dt = Math.min(rawDt, .1); previous = now;
   if (document.hidden || !engine) return;
-  if (!paused) elapsed += dt;
+  if (!paused && !entryStill.isConnected) elapsed += dt;
   if (transition < 1) {
     transition = Math.min(1, transition + dt / .95);
     const ease = transition * transition * (3 - 2 * transition);
