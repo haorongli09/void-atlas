@@ -16,7 +16,7 @@ _Status verified 2026-10-22. Read this before touching anything._
 
 ## 1. Repository
 
-- URL: https://github.com/a15876577124-alt/void-atlas.git
+- URL: https://github.com/haorongli09/void-atlas.git
 - Branches:
   - `main` — **stable, deployed. This is the base for all work.**
   - `workbuddy/polish-v2` — rejected visual-polish experiment (V1–V4 + fix). **Do not merge without explicit user approval.** Its direction was rejected: global vignette/fog changes dimmed the image (fixed in `e03121d`, but the overall direction was still declined). Useful only as a record and as a lesson (see §7).
