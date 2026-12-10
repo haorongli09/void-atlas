@@ -8,15 +8,17 @@ export function createCanvasRenderer(canvas) {
   const lastWeights = [-1, -1, -1];
   const view = { yaw: .15, tilt: -.6, zoom: 1 };
   const removeControls = createCanvasControls(canvas, view, () => { dirty = true; });
-  const count = matchMedia('(max-width:600px)').matches ? 1800 : 3800;
+  let points = [];
   const random = (i, s) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
-  const points = Array.from({ length: count }, (_, i) => ({
+  const makePoint = (_, i) => ({
     r: Math.sqrt(random(i, 2)),
     a: (i % 4) * Math.PI / 2 + Math.sqrt(random(i, 2)) * 7.8 + (random(i, 3) - .5) * .75,
     seed: random(i, 4), size: .4 + random(i, 5) * 1.3,
-  }));
+  });
   const resize = () => {
     w = innerWidth; h = innerHeight;
+    const count = matchMedia('(max-width:600px)').matches ? 1800 : 3800;
+    if (points.length !== count) points = Array.from({ length: count }, makePoint);
     const dpr = Math.min(devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -24,7 +26,7 @@ export function createCanvasRenderer(canvas) {
   };
   resize();
   return {
-    mode: 'canvas', count, resize,
+    mode: 'canvas', get count() { return points.length; }, resize,
     setQuality() {},
     reset() { view.yaw = .15; view.tilt = -.6; view.zoom = 1; dirty = true; },
     zoom(factor) { view.zoom = Math.max(.55, Math.min(2.6, view.zoom * factor)); dirty = true; },

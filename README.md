@@ -4,9 +4,11 @@
 
 Spiral Galaxy, Event Horizon and Cosmic Nebula share a GPU particle system, while each has its own composition, palette and motion. A separate Canvas 2D edition preserves interaction when WebGL 2 is unavailable or interrupted. No paid assets, API keys, image downloads, external fonts or remote runtime services.
 
-## V3 release
+## Release and entry points
 
-The approved visual implementation is frozen at **d38dc97**. Release documentation and screenshots do not change the running artwork. The former stable version is **804163b**; the independent development branch is **codex/visual-quality-v3**. Publishing the new main branch to the WorkBuddy site requires a separate approval.
+The standalone release of 14 November 2026 is **dc62672**. Its two public entry points are the [main experience](https://a15876577124-alt.github.io/void-atlas/) and the [Canvas prototype](https://a15876577124-alt.github.io/void-atlas/prototype.html). The portfolio mounts the same release at `/experience/void-atlas/`. The December maintenance builds have their own manifests and rollback packages.
+
+The earlier V3 artwork is available at **d38dc97**, with **804163b** as its previous stable version. The WorkBuddy URL in the historical release notes requires a complete provider share link.
 
 | Scene | Implementation |
 | --- | --- |
@@ -27,7 +29,7 @@ npm ci
 npm run dev
 ```
 
-Open the address printed by Vite in your browser. The new app uses ES modules and needs an HTTP server. To revisit the original dependency-free prototype, open `public/prototype.html` directly, or visit `/prototype.html` through Vite. That file is preserved byte-for-byte from the original commit.
+Open the address printed by Vite in your browser. The main app uses ES modules and needs an HTTP server. Open `public/prototype.html` directly or visit `/prototype.html` through Vite to use the Canvas study. Its motion button follows the system preference and its canvas accepts a continuous one-finger drag. The original single-file edition is available at `dc62672:public/prototype.html`.
 
 For a fresh checkout, `npm ci` installs the locked dependencies. The current Windows checkout already has working dependencies: do not reinstall them for release. WorkBuddy recorded a local bulk-delete guard affecting `npm ci`; see the historical [handoff](docs/HANDOFF.md) before reinstalling in this existing checkout.
 
@@ -95,7 +97,7 @@ To reproduce the diagnostic measurement, first run `npm run preview -- --port 41
 
 Event Horizon uses a depth-writing sphere at the same world center as the XZ accretion disk and its 3D particle band. Depth testing splits the disk into visible near-side fragments and occluded far-side fragments at every orbit angle; there is no topmost black billboard. A faint, view-dependent image of the far disk supplies the lensing impression. See [the depth repair and captured orbit angles](docs/HORIZON_DEPTH.md).
 
-The WebGL nebula is a ray-marched density volume. High/Balanced/Light use 72/48/32 steps and cloud resolutions of 75%/50%/40% of the main drawing buffer; the stars remain at the main drawing-buffer resolution. The Canvas edition remains a distinct simplified fallback. The horizon's lens image is an artistic approximation, not a relativistic simulation. Screenshots retain the drawing buffer for reliable exports; this trades some framebuffer memory for dependable capture. There is no heavy bloom chain, audio, video export or external model loading.
+The WebGL nebula is a ray-marched density volume. High/Balanced/Light use 96/64/32 steps and cloud resolutions of 85%/65%/40% of the main drawing buffer. The stars remain at the main drawing-buffer resolution. The Canvas edition remains a distinct simplified fallback. The horizon's lens image is an artistic approximation, not a relativistic simulation. Screenshots retain the drawing buffer for reliable exports; this trades some framebuffer memory for dependable capture. There is no heavy bloom chain, audio, video export or external model loading.
 
 ## Known limits
 
@@ -112,3 +114,9 @@ Build and upload the **contents** of `dist/` to a static host. On GitHub Pages, 
 ## Attribution
 
 AI-assisted art direction and implementation. All visual assets are procedural or original inline SVG. No third-party photographs or models are bundled. [Portfolio notes](PORTFOLIO_CASE_STUDY.md) leave personal identity, contribution and outcome fields as TODO; complete those truthfully before presenting this as a personal case study. Three.js and the development tools retain their respective open-source licenses.
+
+## 主线集成候选
+
+本分支从 Pages 主线 a596834ab5 保留上下文恢复、原型入口及相应测试，再保存 12 月的场景入场、地平线和暂停画面修改。独立交付 1df414a 另在 dev/void-atlas-x01 保留。npm ci 后运行 npm test；推送开发分支和提交 PR 只验证，进入 main 会发布 GitHub Pages。
+
+公开案例的原始审阅媒体及含本机路径的交接资料保存在个人网站私有库的 handoff/void-atlas-portfolio-202612 分支。

@@ -2,12 +2,41 @@ import * as THREE from 'three';
 export { loadSceneData } from './load-scene-data.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { profiles } from './quality.js';
-import { particleVertex, particleFragment, planeVertex, diskFragment, cloudVertex, cloudFragment, horizonVertex, horizonFragment, rimFragment, lensFragment } from './shaders.js';
+import { particleVertex, particleFragment, planeVertex, diskFragment, desktopDiskFragment, cloudVertex, cloudFragment, horizonVertex, horizonFragment, rimFragment, lensFragment } from './shaders.js';
 
-export function createWebGLRenderer(canvas, quality, { volume, particles: data }) {
-  // Test before constructing Three's renderer so unsupported browsers fail quietly.
+// Copy the artwork at its native precision when a stationary frame is first orbited.
+// Both copies run between scene draws, with Three's default framebuffer active.
+function captureViewFrame(gl) {
+  const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+  const frame = gl.createFramebuffer(), color = gl.createRenderbuffer();
+  const dispose = () => { gl.deleteFramebuffer(frame); gl.deleteRenderbuffer(color); };
+  if (!frame || !color) { dispose(); return null; }
+  const blit = () => gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, color);
+  gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, w, h);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, frame);
+  gl.framebufferRenderbuffer(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, color);
+  const complete = gl.checkFramebufferStatus(gl.DRAW_FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  if (complete) blit();
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+  if (!complete) { dispose(); return null; }
+  return {
+    restore() {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, frame);
+      blit();
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    },
+    dispose,
+  };
+}
+
+export function getWebGLContext(canvas) {
   const context = canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true });
   if (!context) throw new Error('WebGL 2 is not available.');
+  return context;
+}
+export function createWebGLRenderer(canvas, quality, { volume, particles: data }, context = getWebGLContext(canvas)) {
   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: false, alpha: false, preserveDrawingBuffer: true });
   renderer.setClearColor('#070b10', 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -139,7 +168,11 @@ export function createWebGLRenderer(canvas, quality, { volume, particles: data }
   };
   canvas.addEventListener('wheel', orbitWheel, { passive: false, capture: true });
   const lastWeights = new THREE.Vector3(-1, -1, -1);
+  const lastView = new THREE.Matrix4(), savedView = new THREE.Matrix4();
+  let savedFrame = null, captureAttempted = false, resetPending = false;
+  const releaseFrame = () => { savedFrame?.dispose(); savedFrame = null; captureAttempted = false; };
   const resize = () => {
+    releaseFrame(); lastTime = -1;
     const w = innerWidth, h = innerHeight, mobile = w <= 600;
     if (mobile !== previousMobile) {
       const distance = Math.max(controls.minDistance, Math.min(controls.maxDistance, camera.position.length() * (mobile ? 1.6 : 1 / 1.6)));
@@ -154,6 +187,11 @@ export function createWebGLRenderer(canvas, quality, { volume, particles: data }
     camera.aspect = w / h;
     camera.setViewOffset(w, h, -w * (mobile ? .04 : .145), -h * (mobile ? .07 : -.01), w, h);
     camera.updateProjectionMatrix();
+    const diskShader = mobile ? diskFragment : desktopDiskFragment;
+    if (disk.material.fragmentShader !== diskShader) {
+      disk.material.fragmentShader = diskShader;
+      disk.material.needsUpdate = true;
+    }
     uniforms.uDpr.value = renderer.getPixelRatio();
     uniforms.uScale.value = Math.min(h / 900, 1.5);
     dirty = true;
@@ -175,6 +213,7 @@ export function createWebGLRenderer(canvas, quality, { volume, particles: data }
     throw new Error('A WebGL shader could not compile.');
   }
   function dispose() {
+    releaseFrame();
     controls.removeEventListener('change', viewChanged);
     canvas.removeEventListener('wheel', orbitWheel, true);
     controls.dispose();
@@ -191,8 +230,11 @@ export function createWebGLRenderer(canvas, quality, { volume, particles: data }
     get count() { return profiles[currentQuality].count; },
     resize, setQuality, dispose,
     reset() {
-      zoomActive = false;
+      zoomActive = false; resetPending = true;
+      // Let reset's update consume the remaining orbit before setting the viewport's default pose.
+      controls.enableDamping = false;
       controls.reset();
+      controls.enableDamping = true;
       camera.position.set(0, innerWidth <= 600 ? 8.2 : 5.3, innerWidth <= 600 ? 17.5 : 10.8);
       controls.target.set(0, 0, 0); controls.update(); dirty = true;
     },
@@ -207,7 +249,21 @@ export function createWebGLRenderer(canvas, quality, { volume, particles: data }
       }
       const changed = controls.update();
       const nextWeights = uniforms.uWeights.value.set(...weights);
-      if (!dirty && !changed && time === lastTime && nextWeights.equals(lastWeights)) return;
+      const sameContent = time === lastTime && nextWeights.equals(lastWeights);
+      if (!dirty && !changed && sameContent) return;
+      let reuseFrame = false;
+      if (sameContent) {
+        camera.updateMatrixWorld();
+        reuseFrame = lastView.equals(camera.matrixWorld);
+        if (!reuseFrame && savedFrame && savedView.equals(camera.matrixWorld)) {
+          savedFrame.restore(); releaseFrame(); reuseFrame = true;
+        } else if (!reuseFrame && !resetPending && !captureAttempted) {
+          captureAttempted = true;
+          savedFrame = captureViewFrame(context);
+          savedView.copy(lastView);
+        }
+      } else releaseFrame();
+      if (resetPending) { releaseFrame(); resetPending = false; }
       dirty = false; lastTime = time; lastWeights.copy(nextWeights);
       uniforms.uTime.value = time;
       disk.visible = weights[0] + weights[1] > .001;
@@ -217,12 +273,15 @@ export function createWebGLRenderer(canvas, quality, { volume, particles: data }
       uniforms.uDiskView.value = camera.position.y / camera.position.length();
       lens.quaternion.copy(camera.quaternion);
       lens.position.copy(camera.position).normalize().multiplyScalar(-.18);
-      if (clouds.visible) {
-        renderer.setRenderTarget(cloudTarget); renderer.setClearColor(0x000000, 0);
-        renderer.render(cloudScene, camera);
-        renderer.setRenderTarget(null); renderer.setClearColor('#070b10', 1);
+      if (!reuseFrame) {
+        if (clouds.visible) {
+          renderer.setRenderTarget(cloudTarget); renderer.setClearColor(0x000000, 0);
+          renderer.render(cloudScene, camera);
+          renderer.setRenderTarget(null); renderer.setClearColor('#070b10', 1);
+        }
+        renderer.render(scene, camera);
       }
-      renderer.render(scene, camera);
+      lastView.copy(camera.matrixWorld);
     },
   };
 }
