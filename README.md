@@ -112,3 +112,15 @@ Build and upload the **contents** of `dist/` to a static host. On GitHub Pages, 
 ## Attribution
 
 AI-assisted art direction and implementation. All visual assets are procedural or original inline SVG. No third-party photographs or models are bundled. [Portfolio notes](PORTFOLIO_CASE_STUDY.md) leave personal identity, contribution and outcome fields as TODO; complete those truthfully before presenting this as a personal case study. Three.js and the development tools retain their respective open-source licenses.
+
+## 开发接续与版本核对
+
+本库维护交互本体和生成资源。网站介绍、文案与体验接入由主站维护。从当前开发基线派生任务；main 集成快照与 X01 有不同祖先，需要比较后合入。
+
+npm ci → npm run dev；npm run test:unit；npm run build；完整浏览器回归先安装 Chromium，再 npm test。
+
+已有 ci.yml 在 push、PR、手动运行时执行验证，仅 main 上的非 PR 运行部署 Pages。标签会执行验证。
+
+X01 本地地平线与离线 S01 交付源 1df414a。正式 Pages 的版本单独按 deployment 记录确认。
+
+本轮开发成果基点 `1df414acbe0c`。日常工作与验证原则见 [AGENTS.md](AGENTS.md)。
