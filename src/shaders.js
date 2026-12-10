@@ -146,6 +146,16 @@ void main() {
 }
 `;
 
+// Keep the compact camera's original shader. On the desktop accretion disk two
+// adjacent FP32 reds can straddle an additive blend step at a binary16 boundary.
+export const desktopDiskFragment = diskFragment.replace('#include <colorspace_fragment>', /* glsl */`
+  #include <colorspace_fragment>
+  if(uWeights.y>0.) {
+    uint red=floatBitsToUint(gl_FragColor.r);
+    // Binary32 has 13 more fraction bits. Assign the exact boundary to its lower neighbour.
+    if(red>0u && (red & 0x1fffu)==0u) gl_FragColor.r=uintBitsToFloat(red-1u);
+  }`);
+
 export const cloudVertex = /* glsl */`
 varying vec3 vWorldPosition;
 void main() {

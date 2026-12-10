@@ -102,6 +102,28 @@ test('motion, orbit, wheel or pinch zoom, and camera reset work', async ({ page,
   expect(errors).toEqual([]);
 });
 
+test('one reset immediately after an orbit restores the paused default view', async ({ page, context, isMobile }) => {
+  await start(page);
+  const initial = (await pixels(page)).hash;
+  if (isMobile) {
+    const touch = await context.newCDPSession(page);
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 200, y: 450 }] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 280, y: 405 }] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.locator('#reset').tap();
+    await expect(page.locator('#toast')).toHaveText('View reset.');
+    await touch.detach();
+  } else {
+    await page.mouse.move(970, 440); await page.mouse.down();
+    await page.mouse.move(1200, 370, { steps: 4 }); await page.mouse.up();
+    await page.keyboard.press('r');
+  }
+  for (let sample = 0; sample < 3; sample++) {
+    await settle(page);
+    expect((await pixels(page)).hash).toBe(initial);
+  }
+});
+
 test('rapid scene changes transition through illuminated frames while paused', async ({ page }) => {
   await start(page, false);
   await page.getByRole('button', { name: 'Pause motion', exact: true }).click();
