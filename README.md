@@ -114,3 +114,9 @@ Build and upload the **contents** of `dist/` to a static host. On GitHub Pages, 
 ## Attribution
 
 AI-assisted art direction and implementation. All visual assets are procedural or original inline SVG. No third-party photographs or models are bundled. [Portfolio notes](PORTFOLIO_CASE_STUDY.md) leave personal identity, contribution and outcome fields as TODO; complete those truthfully before presenting this as a personal case study. Three.js and the development tools retain their respective open-source licenses.
+
+## 主线集成候选
+
+本分支从 Pages 主线 a596834ab5 保留上下文恢复、原型入口及相应测试，再保存 12 月的场景入场、地平线和暂停画面修改。独立交付 1df414a 另在 dev/void-atlas-x01 保留。npm ci 后运行 npm test；推送开发分支和提交 PR 只验证，进入 main 会发布 GitHub Pages。
+
+公开案例的原始审阅媒体及含本机路径的交接资料保存在个人网站私有库的 handoff/void-atlas-portfolio-202612 分支。
